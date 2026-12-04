@@ -1909,10 +1909,17 @@ kbd {
   background: #0b121a;
 }
 
-.annotate-btn {
-  width: 100%;
-  height: 34px;
+.annotate-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-bottom: 9px;
+}
+
+.annotate-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
   border-color: rgba(94, 234, 212, 0.18);
   background: rgba(94, 234, 212, 0.055);
   color: #b8f5eb;
@@ -1937,7 +1944,6 @@ kbd {
   opacity: 0.65;
 }
 
-.target-row,
 .palette-row {
   display: flex;
   align-items: center;

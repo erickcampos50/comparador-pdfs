@@ -686,7 +686,9 @@ function updateTargetUI() {
     els[`focus${docId}`].classList.toggle('is-target', state.activeDoc === docId);
   }
   document.querySelectorAll('.seg-btn[data-target]').forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.target === state.activeDoc);
+    const active = btn.dataset.target === state.activeDoc;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
   });
   if (state.mode === 'overlay') {
     els.annotateHint.innerHTML = `As novas áreas serão marcadas no <b>arquivo ${state.activeDoc}</b>.`;

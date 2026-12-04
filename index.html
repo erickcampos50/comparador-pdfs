@@ -460,16 +460,15 @@
           </div>
 
           <div class="sidebar-tools">
-            <button class="btn annotate-btn" id="annotateBtn" aria-pressed="false" title="Marcar uma área — atalho A">
-              <svg class="icon"><use href="#i-area"></use></svg>
-              <span>Marcar área</span>
-              <kbd>A</kbd>
-            </button>
-            <div class="target-row" id="targetRow">
-              <span class="target-label">Anotar no arquivo</span>
-              <div class="segmented mini" role="group" aria-label="Arquivo alvo da anotação">
-                <button class="seg-btn is-active" data-target="A">A</button>
-                <button class="seg-btn" data-target="B">B</button>
+            <div class="annotate-row" id="annotateRow">
+              <button class="btn annotate-btn" id="annotateBtn" type="button" aria-pressed="false" title="Marcar uma área — atalho A">
+                <svg class="icon"><use href="#i-area"></use></svg>
+                <span>Marcar área</span>
+                <kbd>A</kbd>
+              </button>
+              <div class="segmented mini" id="targetRow" role="group" aria-label="Arquivo alvo da anotação">
+                <button class="seg-btn is-active" type="button" data-target="A" aria-label="Anotar no arquivo A" aria-pressed="true" title="Anotar no arquivo A">A</button>
+                <button class="seg-btn" type="button" data-target="B" aria-label="Anotar no arquivo B" aria-pressed="false" title="Anotar no arquivo B">B</button>
               </div>
             </div>
             <div class="palette-row">
