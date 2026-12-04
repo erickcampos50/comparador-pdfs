@@ -508,8 +508,8 @@ function restorePairSettings() {
     const bPage = docs.B.pages[anchor.b.page];
     if (aPage && bPage) {
       state.anchor = {
-        a: { page: anchor.a.page, x: clamp(finite(anchor.a.x), 0, 1), y: clamp(finite(anchor.a.y), 0, 1) },
-        b: { page: anchor.b.page, x: clamp(finite(anchor.b.x), 0, 1), y: clamp(finite(anchor.b.y), 0, 1) },
+        a: { page: anchor.a.page, x: finite(anchor.a.x), y: finite(anchor.a.y) },
+        b: { page: anchor.b.page, x: finite(anchor.b.x), y: finite(anchor.b.y) },
       };
       state.pageDelta = anchor.b.page - anchor.a.page;
     } else {
@@ -1624,7 +1624,7 @@ function renderAnnotationsInto(layer, docId, pageIndex, showAnchor = false) {
     if (ann.page !== pageIndex) continue;
     layer.append(makeAnnotationBox(ann));
   }
-  const anchor = state.anchor?.[docId];
+  const anchor = state.anchor?.[docId.toLowerCase()];
   if (showAnchor && anchor && anchor.page === pageIndex) {
     const marker = makeElement('div', 'anchor-marker');
     const point = unrotatedToDisplayedPoint(anchor.x, anchor.y, rotationFor(docId));
@@ -1677,7 +1677,7 @@ function makeMarker(docId, point, calibration = false) {
 function refreshMarkers() {
   for (const docId of ['A', 'B']) {
     const doc = docs[docId];
-    const anchor = state.anchor?.[docId];
+    const anchor = state.anchor?.[docId.toLowerCase()];
     for (const pageEl of doc.pageEls) {
       pageEl.markerLayer.replaceChildren();
       if (anchor && anchor.page === pageEl.index) {
@@ -2128,6 +2128,25 @@ function setOffsetFromAnchor() {
   return true;
 }
 
+// Keep A fixed and move B's reference point to match the current translation.
+// The reference may lie outside B when the layers no longer overlap.
+function updateAnchorFromOffset() {
+  const anchor = state.anchor;
+  if (!anchor) return false;
+  const aPage = docs.A.pages[anchor.a.page];
+  const bPage = docs.B.pages[anchor.b.page];
+  if (!aPage || !bPage) return false;
+  const aSize = rotatedPageSize(aPage, rotationFor('A'));
+  const bSize = rotatedPageSize(bPage, rotationFor('B'));
+  const aPoint = unrotatedToDisplayedPoint(anchor.a.x, anchor.a.y, rotationFor('A'));
+  const bx = (aPoint.x * aSize.width * docs.A.scale - state.overlay.offsetX) / (bSize.width * docs.B.scale);
+  const by = (aPoint.y * aSize.height * docs.A.scale - state.overlay.offsetY) / (bSize.height * docs.B.scale);
+  const point = displayedToUnrotatedPoint(bx, by, rotationFor('B'));
+  anchor.b.x = point.x;
+  anchor.b.y = point.y;
+  return true;
+}
+
 function applyCalibration(a, b) {
   const cal = state.calibrating;
   const returnMode = cal?.returnMode || state.mode;
@@ -2477,6 +2496,10 @@ function onGlobalPointerUp() {
   if (state.draggingB) {
     state.draggingB = null;
     els.overlayViewport.classList.remove('is-panning');
+    if (updateAnchorFromOffset()) {
+      refreshMarkers();
+      renderOverlayAnnotations();
+    }
     savePairDebounced();
     refreshPins();
   }
@@ -2491,6 +2514,10 @@ function nudgeB(dxPx, dyPx) {
   if (state.mode !== 'overlay') return;
   state.overlay.offsetX += dxPx / state.zoom;
   state.overlay.offsetY += dyPx / state.zoom;
+  if (updateAnchorFromOffset()) {
+    refreshMarkers();
+    renderOverlayAnnotations();
+  }
   layoutOverlay();
   updateOffsetReadout();
   savePairDebounced();

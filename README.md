@@ -44,6 +44,8 @@ O código e os arquivos incluídos no build de um site público ficam acessívei
 3. Ajuste o zoom geral e, se necessário, a escala e a rotação de cada arquivo. **Igualar largura** ajusta a escala de B; com uma âncora definida, usa as páginas em que ela foi criada.
 4. Para alinhar um detalhe comum, clique em **Calibrar âncora**, escolha as páginas nos campos **A p.** e **B p.** e clique no mesmo ponto primeiro em A e depois em B. Ao alterar escala ou rotação, o alinhamento pela âncora é recalculado.
 
+Ao arrastar B ou usar as setas para movê-lo, o ponto de referência de B é atualizado para refletir o novo alinhamento; a sincronização e os ajustes posteriores de escala ou rotação usam essa nova referência. Com deslocamentos grandes, esse ponto pode ficar fora da folha. Sem âncora definida, o movimento altera apenas a posição da camada.
+
 Por exemplo, para comparar A com 10 páginas e B com 2 páginas, marque a âncora em **A p. 7 ↔ B p. 1**. O par seguinte será **A p. 8 ↔ B p. 2**. As demais páginas de A continuam acessíveis; onde não existir página correspondente, B fica oculto na sobreposição. Uma âncora define uma correspondência sequencial fixa entre páginas, não um mapeamento arbitrário para cada folha.
 
 ## Anotações e persistência
