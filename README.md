@@ -1,0 +1,74 @@
+# ParPDF
+
+Comparador visual de dois PDFs no navegador, desenvolvido com JavaScript, Vite e PDF.js. Os arquivos são processados localmente; o projeto não possui backend nem envia os PDFs a um servidor.
+
+## Requisitos e execução
+
+- Node.js **20.19 ou superior na série 20**, ou **22.12 ou superior**.
+- npm e um navegador moderno.
+
+```bash
+npm install
+npm run dev
+```
+
+Abra no navegador o endereço informado pelo Vite, normalmente `http://localhost:5173/`. Para gerar e testar a versão de produção:
+
+```bash
+npm run build
+npm run preview
+```
+
+O build é gerado em `dist/` e precisa ser servido por um servidor HTTP. `node_modules/` e `dist/` não são versionados.
+
+## Publicação no GitHub Pages
+
+1. Crie um repositório no GitHub e envie a branch `main` para ele:
+
+   ```bash
+   git remote add origin https://github.com/SEU-USUARIO/SEU-REPOSITORIO.git
+   git push -u origin main
+   ```
+
+2. No GitHub, abra **Settings → Pages** e selecione **GitHub Actions** como origem em **Build and deployment**.
+3. A publicação é executada automaticamente em cada envio à branch `main`. Também pode ser iniciada manualmente em **Actions → Publicar no GitHub Pages → Run workflow**. Acompanhe o resultado na aba **Actions**.
+
+O endereço publicado é informado pela ação; para um repositório comum, costuma ser `https://SEU-USUARIO.github.io/SEU-REPOSITORIO/`. A configuração do Vite usa caminhos relativos para funcionar também nesse subdiretório. A publicação depende de o repositório e a conta permitirem o uso do Pages.
+
+O código e os arquivos incluídos no build de um site público ficam acessíveis a visitantes. **Não adicione PDFs privados ao repositório.** Os PDFs selecionados durante o uso continuam sendo processados no navegador. Os dados do `localStorage` da versão local não são compartilhados com o domínio do GitHub Pages.
+
+## Como comparar
+
+1. Carregue ou arraste o PDF anterior em **A** e o novo em **B**. Os arquivos de exemplo em `samples/` podem ser usados para experimentar.
+2. Escolha **Lado a lado** ou **Sobreposto**. No modo sobreposto, ajuste a visibilidade e a opacidade de cada camada e o modo de mescla. Use **Arrastar B** ou as setas para ajustar a posição.
+3. Ajuste o zoom geral e, se necessário, a escala e a rotação de cada arquivo. **Igualar largura** ajusta a escala de B; com uma âncora definida, usa as páginas em que ela foi criada.
+4. Para alinhar um detalhe comum, clique em **Calibrar âncora**, escolha as páginas nos campos **A p.** e **B p.** e clique no mesmo ponto primeiro em A e depois em B. Ao alterar escala ou rotação, o alinhamento pela âncora é recalculado.
+
+Por exemplo, para comparar A com 10 páginas e B com 2 páginas, marque a âncora em **A p. 7 ↔ B p. 1**. O par seguinte será **A p. 8 ↔ B p. 2**. As demais páginas de A continuam acessíveis; onde não existir página correspondente, B fica oculto na sobreposição. Uma âncora define uma correspondência sequencial fixa entre páginas, não um mapeamento arbitrário para cada folha.
+
+## Anotações e persistência
+
+Use **Marcar área** para desenhar um retângulo e, no painel de anotações, escolher cor, escrever uma nota ou fixar o trecho na sobreposição. As marcações são camadas do aplicativo: **não alteram o PDF original**.
+
+As anotações, a calibração e as preferências são armazenadas no `localStorage` do navegador. Os PDFs não são armazenados: após recarregar a página, selecione-os novamente. A identificação dos arquivos usa nome, tamanho e data de modificação; mudanças nesses dados podem impedir a recuperação das anotações.
+
+É possível exportar e importar anotações em JSON. **A importação substitui as anotações atuais e não restaura a calibração**, mesmo que o arquivo exportado contenha dados de âncora. Guarde cópias do JSON e confira os arquivos abertos antes de importar. Limpar os dados do navegador pode apagar as informações locais.
+
+## Limitações conhecidas
+
+- A comparação é visual e manual; não há detecção automática de diferenças nem exportação de PDF anotado.
+- O ajuste automático usa a largura das páginas carregadas. Se uma prancha for muito maior que a outra, uma delas pode ficar pequena; use zoom e escala independentes.
+- Uma correspondência com deslocamento positivo pode deixar páginas iniciais de B inacessíveis no modo sobreposto.
+- O mesmo PDF aberto simultaneamente em A e B pode ter anotações sobrescritas, pois ambos compartilham a chave de armazenamento. Evite essa configuração enquanto o problema não for corrigido.
+- Uma edição recente pode ser perdida se o PDF for substituído antes de a gravação adiada terminar. Aguarde antes de trocar o arquivo.
+- A escala pode ser herdada ao trocar um dos arquivos; confira os valores ao iniciar um novo par.
+
+## Estrutura
+
+- `index.html`: interface.
+- `src/main.js`: carregamento e renderização dos PDFs, calibração, navegação e anotações.
+- `src/style.css`: estilos da interface.
+- `samples/`: PDFs sintéticos de exemplo.
+- `vite.config.js`: configuração do Vite.
+
+Não há suíte de testes automatizados configurada em `package.json`. Antes de distribuir alterações, execute o build e teste a abertura, a navegação e a renderização com PDFs de diferentes tamanhos e rotações.
