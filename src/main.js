@@ -391,6 +391,11 @@ function annotationStorageKey(signature) {
 }
 
 function pairStorageKey() {
+  if (!docs.A.name || !docs.B.name) return null;
+  return `parpdf:pair:v2:${JSON.stringify([docs.A.name, docs.B.name])}`;
+}
+
+function legacyPairStorageKey() {
   if (!docs.A.signature || !docs.B.signature) return null;
   return `parpdf:pair:v1:${docs.A.signature}::${docs.B.signature}`;
 }
@@ -448,7 +453,7 @@ function savePairNow() {
   const key = pairStorageKey();
   if (!key) return;
   writeJSON(key, {
-    version: 1,
+    version: 2,
     updatedAt: Date.now(),
     page: state.page,
     pageDelta: state.pageDelta,
@@ -463,6 +468,8 @@ function savePairNow() {
       visibleB: state.overlay.visibleB,
       scaleA: docs.A.scale,
       scaleB: docs.B.scale,
+      rotationA: rotationFor('A'),
+      rotationB: rotationFor('B'),
     },
   });
 }
@@ -484,7 +491,7 @@ function saveUI() {
 function restorePairSettings() {
   const key = pairStorageKey();
   if (!key) return false;
-  const stored = readJSON(key);
+  const stored = readJSON(key) || readJSON(legacyPairStorageKey());
   if (!stored) return false;
 
   const anchor =
@@ -524,7 +531,10 @@ function restorePairSettings() {
   if (typeof ov.visibleB === 'boolean') state.overlay.visibleB = ov.visibleB;
   docs.A.scale = clamp(finite(ov.scaleA, 1), 0.1, 4);
   docs.B.scale = clamp(finite(ov.scaleB, 1), 0.1, 4);
+  if ([0, 90, 180, 270].includes(ov.rotationA)) docs.A.rotation = ov.rotationA;
+  if ([0, 90, 180, 270].includes(ov.rotationB)) docs.B.rotation = ov.rotationB;
   state.page = clamp(Math.max(0, Math.trunc(finite(stored.page, 0))), 0, pageTotal() - 1);
+  if (!readJSON(key)) savePairNow();
   return true;
 }
 
@@ -811,6 +821,7 @@ async function loadDoc(docId, file) {
       pages.push({ width: viewport.width, height: viewport.height });
     }
 
+    state.savePairSoon.flush();
     const oldTask = doc.loadTask;
     doc.pdf = pdf;
     doc.loadTask = task;
@@ -836,8 +847,17 @@ async function loadDoc(docId, file) {
     updateAllUI();
     applyOverlayControlsUI();
 
-    if (bothLoaded() && restorePairSettings()) {
-      updatePageUI();
+    if (bothLoaded()) {
+      if (restorePairSettings()) {
+        applySideSizes('A');
+        applySideSizes('B');
+        updatePageUI();
+      } else {
+        docs.A.scale = 1;
+        docs.B.scale = 1;
+        applySideSizes('A');
+        applySideSizes('B');
+      }
     }
 
     state.fitWidth = true;

@@ -50,7 +50,11 @@ Por exemplo, para comparar A com 10 páginas e B com 2 páginas, marque a âncor
 
 Use **Marcar área** para desenhar um retângulo e, no painel de anotações, escolher cor, escrever uma nota ou fixar o trecho na sobreposição. As marcações são camadas do aplicativo: **não alteram o PDF original**.
 
-As anotações, a calibração e as preferências são armazenadas no `localStorage` do navegador. Os PDFs não são armazenados: após recarregar a página, selecione-os novamente. A identificação dos arquivos usa nome, tamanho e data de modificação; mudanças nesses dados podem impedir a recuperação das anotações.
+As anotações, a calibração e as preferências são armazenadas no `localStorage` do navegador. Os PDFs não são armazenados: após recarregar a página, selecione-os novamente.
+
+As configurações de comparação, incluindo âncora, escalas, rotações e deslocamento, são recuperadas pelos **nomes exatos** dos arquivos em A e B, nessa ordem. Alterações no tamanho ou na data dos PDFs não impedem a recuperação. Arquivos diferentes com o mesmo nome em cada posição compartilham essas configurações; confira a âncora caso o conteúdo tenha mudado. Configurações antigas são recuperadas quando os arquivos ainda têm os mesmos metadados originais.
+
+As anotações continuam identificadas por nome, tamanho e data de modificação; mudanças nesses dados podem impedir sua recuperação.
 
 É possível exportar e importar anotações em JSON. **A importação substitui as anotações atuais e não restaura a calibração**, mesmo que o arquivo exportado contenha dados de âncora. Guarde cópias do JSON e confira os arquivos abertos antes de importar. Limpar os dados do navegador pode apagar as informações locais.
 
@@ -61,7 +65,6 @@ As anotações, a calibração e as preferências são armazenadas no `localStor
 - Uma correspondência com deslocamento positivo pode deixar páginas iniciais de B inacessíveis no modo sobreposto.
 - O mesmo PDF aberto simultaneamente em A e B pode ter anotações sobrescritas, pois ambos compartilham a chave de armazenamento. Evite essa configuração enquanto o problema não for corrigido.
 - Uma edição recente pode ser perdida se o PDF for substituído antes de a gravação adiada terminar. Aguarde antes de trocar o arquivo.
-- A escala pode ser herdada ao trocar um dos arquivos; confira os valores ao iniciar um novo par.
 
 ## Estrutura
 

@@ -70,6 +70,14 @@
       <symbol id="i-reset" viewBox="0 0 24 24">
         <path d="M4 4v6h6M5.2 15a8 8 0 1 0 .7-7L4 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
       </symbol>
+      <symbol id="i-geometry-reset" viewBox="0 0 24 24">
+        <path d="M4 4h16v16H4zM8 12h8M12 8v8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-align-anchor" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.7" />
+        <circle cx="12" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.7" />
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+      </symbol>
       <symbol id="i-rotate" viewBox="0 0 24 24">
         <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
       </symbol>
@@ -345,8 +353,8 @@
 
             <span class="offset-readout" id="offsetReadout" title="Deslocamento da camada B">Δ 0,0 · 0,0 mm</span>
 
-            <button class="icon-btn" id="alignBtn" title="Voltar ao alinhamento da âncora">
-              <svg class="icon"><use href="#i-reset"></use></svg>
+            <button class="icon-btn" id="alignBtn" type="button" title="Voltar ao alinhamento da âncora" aria-label="Voltar ao alinhamento da âncora">
+              <svg class="icon"><use href="#i-align-anchor"></use></svg>
             </button>
 
             <div class="tools-spacer"></div>
@@ -392,8 +400,9 @@
               <svg class="icon"><use href="#i-fit"></use></svg>
               <span>Igualar largura</span>
             </button>
-            <button class="icon-btn" id="resetGeometryBtn" type="button" title="Redefinir escala e rotação dos dois arquivos" aria-label="Redefinir escala e rotação">
-              <svg class="icon"><use href="#i-reset"></use></svg>
+            <button class="btn ghost compact" id="resetGeometryBtn" type="button" title="Voltar a escala para 100% e a rotação para 0° em A e B">
+              <svg class="icon"><use href="#i-geometry-reset"></use></svg>
+              <span>Redefinir geometria</span>
             </button>
           </div>
 
