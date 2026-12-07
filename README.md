@@ -48,6 +48,18 @@ Ao arrastar B ou usar as setas para movê-lo, o ponto de referência de B é atu
 
 Por exemplo, para comparar A com 10 páginas e B com 2 páginas, marque a âncora em **A p. 7 ↔ B p. 1**. O par seguinte será **A p. 8 ↔ B p. 2**. As demais páginas de A continuam acessíveis; onde não existir página correspondente, B fica oculto na sobreposição. Uma âncora define uma correspondência sequencial fixa entre páginas, não um mapeamento arbitrário para cada folha.
 
+## Comparação por cores
+
+No modo **Sobreposto**, abra **Mescla → Comparação por cores** e escolha:
+
+- **PDF B vermelho**: A em tons de cinza e B em vermelho.
+- **PDF A vermelho**: A em vermelho e B em tons de cinza.
+- **A azul / B vermelho**: A em azul e B em vermelho.
+
+A transformação preserva o branco e a intensidade dos traços (incluindo bordas suavizadas) e combina as camadas por multiplicação. Com as duas camadas visíveis a 100% e alinhadas, traços pretos coincidentes aparecem pretos; traços exclusivos assumem a cor da respectiva camada. Tons intermediários, fotos e traços originalmente coloridos podem produzir outras tonalidades. Ao entrar em um modo por cores a opacidade de ambas as camadas passa a 100%; os controles continuam ajustáveis e mantêm seus valores ao sair do modo. Para retornar às cores originais, escolha um dos modos de mescla anteriores.
+
+A cor é aplicada somente à exibição dos canvases no modo sobreposto. Os PDFs, as miniaturas de anotações e a visualização lado a lado não são modificados. A escolha é persistida junto das demais preferências de comparação. O recurso é visual: deslocamento, diferenças de espessura e antialiasing podem produzir franjas coloridas mesmo em elementos semelhantes.
+
 ## Anotações e persistência
 
 Use **Marcar área** para desenhar um retângulo e, no painel de anotações, escolher cor, escrever uma nota ou fixar o trecho na sobreposição. As marcações são camadas do aplicativo: **não alteram o PDF original**.

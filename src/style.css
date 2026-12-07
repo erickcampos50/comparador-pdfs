@@ -1692,6 +1692,11 @@ kbd {
     0 18px 55px rgba(0, 0, 0, 0.5);
 }
 
+/* Avoid shadows contaminating the other sheet in the color comparison. */
+.overlay-stage.is-ink-comparison .overlay-page {
+  box-shadow: none;
+}
+
 .overlay-page canvas {
   display: block;
   width: 100%;

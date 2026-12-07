@@ -90,7 +90,13 @@ function annotationLabel(ann) {
   return `${ann.doc}${ann.seq}`;
 }
 
-const BLENDS = new Set(['normal', 'multiply', 'screen', 'difference']);
+// Ink comparison uses multiply, with an independent display-only filter per PDF.
+const INK_MODES = new Map([
+  ['ink-b', ['gray', 'red']],
+  ['ink-a', ['red', 'gray']],
+  ['ink-both', ['blue', 'red']],
+]);
+const BLENDS = new Set(['normal', 'multiply', 'screen', 'difference', ...INK_MODES.keys()]);
 const COLORS = new Set(['#f5c542', '#ff6b6b', '#4ade80', '#60a5fa', '#c084fc']);
 
 /* -------------------------------------------------------------------------- */
@@ -1345,8 +1351,14 @@ function applyOverlaySettings() {
   const a = state.overlay;
   els.overlayPageA.style.opacity = a.visibleA ? String(a.opacityA) : '0';
   els.overlayPageB.style.opacity = a.visibleB ? String(a.opacityB) : '0';
-  els.canvasLayerB.style.mixBlendMode = a.blend;
+  const inks = INK_MODES.get(a.blend);
+  els.overlayStage.classList.toggle('is-ink-comparison', Boolean(inks));
+  els.canvasLayerB.style.mixBlendMode = inks ? 'multiply' : a.blend;
   els.canvasLayerA.style.mixBlendMode = 'normal';
+  // Filtering the canvases (not their pixels) preserves the originals, including
+  // the unfiltered canvas used by annotation previews. It also follows re-renders.
+  els.overlayCanvasA.style.filter = inks ? `url("#parpdf-ink-${inks[0]}")` : '';
+  els.overlayCanvasB.style.filter = inks ? `url("#parpdf-ink-${inks[1]}")` : '';
   els.canvasLayerA.querySelector('.layer-tag').style.opacity = a.visibleA ? '1' : '0.3';
   els.canvasLayerB.querySelector('.layer-tag').style.opacity = a.visibleB ? '1' : '0.3';
   updateEyeButtons();
@@ -2723,7 +2735,15 @@ function setupEvents() {
     saveUI();
   });
   els.blendSelect.addEventListener('change', () => {
+    const previous = state.overlay.blend;
     state.overlay.blend = BLENDS.has(els.blendSelect.value) ? els.blendSelect.value : 'multiply';
+    if (INK_MODES.has(state.overlay.blend) && !INK_MODES.has(previous)) {
+      // Full opacity makes the shared black strokes black and keeps paper white.
+      state.overlay.opacityA = 1;
+      state.overlay.opacityB = 1;
+      toast('Cores: traços escuros coincidentes ficam escuros; traços exclusivos mantêm a cor da camada. Ajuste a opacidade se necessário.', 4500);
+    }
+    applyOverlayControlsUI();
     applyOverlaySettings();
     savePairDebounced();
     saveUI();

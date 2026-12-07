@@ -11,7 +11,28 @@
     />
   </head>
   <body>
-    <svg class="svg-sprite" aria-hidden="true">
+    <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- White stays white; black becomes the ink color; gray edges retain coverage. -->
+        <filter id="parpdf-ink-gray" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+          <feColorMatrix type="matrix" values="0.2126 0.7152 0.0722 0 0
+            0.2126 0.7152 0.0722 0 0
+            0.2126 0.7152 0.0722 0 0
+            0 0 0 1 0" />
+        </filter>
+        <filter id="parpdf-ink-red" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+          <feColorMatrix type="matrix" values="0 0 0 0 1
+            0.2126 0.7152 0.0722 0 0
+            0.2126 0.7152 0.0722 0 0
+            0 0 0 1 0" />
+        </filter>
+        <filter id="parpdf-ink-blue" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+          <feColorMatrix type="matrix" values="0.2126 0.7152 0.0722 0 0
+            0.2126 0.7152 0.0722 0 0
+            0 0 0 0 1
+            0 0 0 1 0" />
+        </filter>
+      </defs>
       <symbol id="i-logo" viewBox="0 0 24 24">
         <rect x="3" y="3" width="12" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.7" />
         <rect x="9" y="7" width="12" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.7" />
@@ -343,6 +364,11 @@
                 <option value="normal">Normal</option>
                 <option value="screen">Tela</option>
                 <option value="difference">Diferença</option>
+                <optgroup label="Comparação por cores">
+                  <option value="ink-b">PDF B vermelho</option>
+                  <option value="ink-a">PDF A vermelho</option>
+                  <option value="ink-both">A azul / B vermelho</option>
+                </optgroup>
               </select>
             </label>
 
