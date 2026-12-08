@@ -1,5 +1,7 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { setupCaptureSelection } from './capture-selection.js';
+import { registerCapture, setupReportCaptures } from './report-captures.js';
 import './style.css';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -158,6 +160,7 @@ const els = {
   helpBtn: $('helpBtn'),
   helpDialog: $('helpDialog'),
   helpClose: $('helpClose'),
+  reportDialog: $('reportDialog'),
   overlayViewport: $('overlayViewport'),
   overlayStage: $('overlayStage'),
   overlayEmpty: $('overlayEmpty'),
@@ -845,6 +848,7 @@ async function loadDoc(docId, file) {
     }
 
     state.savePairSoon.flush();
+    captureTool.cancel();
     const oldTask = doc.loadTask;
     doc.pdf = pdf;
     doc.loadTask = task;
@@ -898,6 +902,7 @@ async function loadDoc(docId, file) {
     }
     updateAnchorUI();
     updateAllUI();
+    reports.refresh();
     toast(`${doc.name} carregado · ${doc.numPages} ${doc.numPages === 1 ? 'página' : 'páginas'}.`);
   } catch (error) {
     console.error(error);
@@ -984,6 +989,7 @@ function applySideSizes(docId) {
     pageEl.wrap.style.width = `${size.width * state.zoom * (doc.scale || 1)}px`;
     pageEl.wrap.style.height = `${size.height * state.zoom * (doc.scale || 1)}px`;
   }
+  if (captureTool.active) captureTool.refresh();
 }
 
 function cancelSideRenders(docId) {
@@ -1335,6 +1341,7 @@ function setMode(mode, { internal = false, force = false } = {}) {
     return;
   }
 
+  captureTool.cancel();
   state.mode = mode;
   els.sideView.classList.toggle('hidden', mode !== 'side');
   els.overlayView.classList.toggle('hidden', mode !== 'overlay');
@@ -1414,6 +1421,7 @@ function layoutOverlay() {
     els.overlayStage.style.height = '0px';
     updateLayerStates();
     updateOverlayPageInfo();
+    if (captureTool.active) captureTool.refresh();
     return;
   }
 
@@ -1483,6 +1491,7 @@ function layoutOverlay() {
   updateLayerStates();
   updateOverlayPageInfo();
   updateOverlayEmpty();
+  if (captureTool.active) captureTool.refresh();
 }
 
 function renderOverlay({ center = false } = {}) {
@@ -1888,6 +1897,7 @@ function setTool(tool) {
   els.annotateBtn.classList.toggle('is-active', area);
   els.annotateBtn.setAttribute('aria-pressed', String(area));
   if (area) {
+    captureTool.cancel();
     state.overlay.moveB = false;
     updateMoveBUI();
     setupSidebarOpen(true);
@@ -2112,6 +2122,7 @@ function startCalibration() {
     cancelCalibration();
     return;
   }
+  captureTool.cancel();
   setMenusHidden(false);
   setTool('select');
   state.overlay.moveB = false;
@@ -2415,6 +2426,111 @@ function resetAlignmentState() {
   calibrationPoint = null;
   if (els.calibBar) els.calibBar.classList.add('hidden');
   els.workspace?.classList.remove('calibrating');
+}
+
+/* -------------------------------------------------------------------------- */
+/*                           capturas para relatório                          */
+/* -------------------------------------------------------------------------- */
+
+function activateCapture() {
+  if (!bothLoaded()) {
+    toast('Carregue os PDFs A e B para registrar uma captura.');
+    return false;
+  }
+  if (state.calibrating) {
+    toast('Termine ou cancele a calibração antes de capturar uma área.');
+    return false;
+  }
+  if (state.mode === 'overlay' && ['A', 'B'].some((docId) => overlayPageIndex(docId) < 0)) {
+    toast('Selecione um par de páginas dos PDFs A e B para registrar a captura.');
+    return false;
+  }
+  setTool('select');
+  state.overlay.moveB = false;
+  updateMoveBUI();
+  return true;
+}
+
+function getCaptureSurface(target) {
+  const mode = state.mode;
+  const sidePage = mode === 'side' ? target.closest('.page') : null;
+  if (!sidePage && (mode === 'side' || !els.overlayViewport.contains(target) || target.closest('.overlay-empty'))) {
+    return null;
+  }
+  const element = sidePage || els.overlayStage;
+  const reference = sidePage?.dataset.doc;
+  const referencePage = Number(sidePage?.dataset.page);
+  const pages = sidePage
+    ? [
+      reference === 'A' ? referencePage : referencePage - state.pageDelta,
+      reference === 'B' ? referencePage : referencePage + state.pageDelta,
+    ]
+    : ['A', 'B'].map(overlayPageIndex);
+  const files = [docs.A.pdf, docs.B.pdf];
+  if (pages.some((page, i) => page < 0 || page >= files[i].numPages)) {
+    toast('A página selecionada não tem uma página correspondente no outro PDF.');
+    return null;
+  }
+
+  function pageRects() {
+    if (state.mode !== mode || docs.A.pdf !== files[0] || docs.B.pdf !== files[1]) return null;
+    if (!sidePage) {
+      if (overlayPageIndex('A') !== pages[0] || overlayPageIndex('B') !== pages[1]) return null;
+      return [els.overlayPageA.getBoundingClientRect(), els.overlayPageB.getBoundingClientRect()];
+    }
+    if (!sidePage.isConnected) return null;
+    const ref = sidePage.getBoundingClientRect();
+    // Place the paired sheet in the selected pane's coordinates using the same alignment as overlay.
+    return ['A', 'B'].map((docId, i) => {
+      if (docId === reference) return ref;
+      const direction = reference === 'A' ? 1 : -1;
+      const scale = docs[docId].scale * state.zoom;
+      const size = displayPageSize(docId, pages[i]);
+      return {
+        left: ref.left + direction * state.overlay.offsetX * state.zoom,
+        top: ref.top + direction * state.overlay.offsetY * state.zoom,
+        width: size.width * scale,
+        height: size.height * scale,
+      };
+    });
+  }
+
+  return {
+    element,
+    measure() {
+      const rects = pageRects();
+      if (!rects || rects.some((rect) => !rect.width || !rect.height)) return null;
+      if (reference) return rects[reference === 'A' ? 0 : 1];
+      const [a, b] = rects;
+      const left = Math.min(a.left, b.left);
+      const top = Math.min(a.top, b.top);
+      const right = Math.max(a.right, b.right);
+      const bottom = Math.max(a.bottom, b.bottom);
+      return { left, top, width: right - left, height: bottom - top };
+    },
+    plan(crop) {
+      const rects = pageRects();
+      const overlay = state.overlay;
+      const inks = mode === 'overlay' ? INK_MODES.get(overlay.blend) : null;
+      return {
+        id: randomId(),
+        crop,
+        mode,
+        blend: inks || mode === 'side' ? 'multiply' : overlay.blend,
+        opacity: mode === 'side'
+          ? [1, 1]
+          : [overlay.visibleA ? overlay.opacityA : 0, overlay.visibleB ? overlay.opacityB : 0],
+        sources: ['A', 'B'].map((docId, i) => ({
+          pdf: files[i],
+          name: docs[docId].name,
+          page: pages[i],
+          rect: rects[i],
+          rotation: rotationFor(docId),
+          ink: inks?.[i],
+        })),
+      };
+    },
+  };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -2813,6 +2929,7 @@ function setupEvents() {
     saveUI();
   });
   els.moveBBtn.addEventListener('click', () => {
+    captureTool.cancel();
     state.overlay.moveB = !state.overlay.moveB;
     if (state.overlay.moveB && state.tool === 'area') setTool('select');
     updateMoveBUI();
@@ -2882,7 +2999,7 @@ function setupEvents() {
   window.addEventListener('pointercancel', onGlobalPointerUp);
 
   els.workspace.addEventListener('click', (event) => {
-    if (state.calibrating) return;
+    if (state.calibrating || captureTool.active) return;
     const box = event.target.closest('.anno-box');
     if (box) {
       event.stopPropagation();
@@ -2909,6 +3026,7 @@ function setupEvents() {
   });
 
   window.addEventListener('keydown', (event) => {
+    if (els.reportDialog.open) return;
     const target = event.target;
     const typing =
       target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]');
@@ -2924,6 +3042,10 @@ function setupEvents() {
       }
       if (state.calibrating) {
         cancelCalibration();
+        return;
+      }
+      if (captureTool.active) {
+        captureTool.cancel();
         return;
       }
       if (state.drawing) {
@@ -3057,5 +3179,19 @@ function init() {
     if (event.dataTransfer?.files?.length) event.preventDefault();
   });
 }
+
+const reports = setupReportCaptures({
+  dialog: els.reportDialog,
+  getLoadedPair: () => bothLoaded() ? [docs.A.name, docs.B.name] : null,
+  toast,
+});
+const captureTool = setupCaptureSelection({
+  workspace: els.workspace,
+  activate: activateCapture,
+  getSurface: getCaptureSurface,
+  register: registerCapture,
+  openReport: reports.open,
+  toast,
+});
 
 init();

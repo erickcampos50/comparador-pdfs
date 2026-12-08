@@ -72,6 +72,14 @@ As anotações continuam identificadas por nome, tamanho e data de modificação
 
 É possível exportar e importar anotações em JSON. **A importação substitui as anotações atuais e não restaura a calibração**, mesmo que o arquivo exportado contenha dados de âncora. Guarde cópias do JSON e confira os arquivos abertos antes de importar. Limpar os dados do navegador pode apagar as informações locais.
 
+## Capturas para relatório
+
+Com os dois PDFs abertos, clique em **Capturar área**, arraste sobre o trecho e ajuste o recorte movendo-o ou arrastando os cantos. Com o recorte em foco, use as setas para mover em passos de um pixel e **Shift + setas** para redimensionar. Clique em **Registrar captura** para guardar os recortes das páginas correspondentes.
+
+Em **Capturas**, selecione um item em **Capturas salvas** na lateral. Escolha a sobreposição original, desloque B na sobreposição ou coloque os recortes lado a lado, com seta e contornos opcionais. O PNG é gerado a partir dos PDFs e preserva a geometria e as definições de comparação registradas. Os recortes e a apresentação escolhida ficam salvos no navegador (IndexedDB) e podem ser reabertos sem carregar novamente os PDFs.
+
+Com dois PDFs abertos, a lista mostra as capturas do par, pelos nomes exatos dos arquivos em A e B. Com um ou nenhum PDF aberto, a lista mostra todas as capturas. Use a lixeira ao lado de um registro para excluí-lo.
+
 ## Limitações conhecidas
 
 - A comparação é visual e manual; não há detecção automática de diferenças nem exportação de PDF anotado.

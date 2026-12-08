@@ -88,6 +88,10 @@
       <symbol id="i-menu" viewBox="0 0 24 24">
         <path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
       </symbol>
+      <symbol id="i-capture" viewBox="0 0 24 24">
+        <path d="M4 7h4l2-3h4l2 3h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+        <circle cx="12" cy="13" r="3" fill="none" stroke="currentColor" stroke-width="1.7" />
+      </symbol>
       <symbol id="i-move" viewBox="0 0 24 24">
         <path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
       </symbol>
@@ -218,6 +222,14 @@
             <svg class="icon"><use href="#i-fit"></use></svg>
             <span>Ajustar</span>
           </button>
+        </div>
+
+        <div class="tool-group" role="group" aria-label="Capturas para relatório">
+          <button class="btn ghost" id="captureToolBtn" type="button" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-capture"></use></svg>
+            <span>Capturar área</span>
+          </button>
+          <button class="btn ghost" id="reportCapturesBtn" type="button">Capturas</button>
         </div>
 
         <div class="tool-sep"></div>
@@ -548,11 +560,79 @@
             <svg class="icon" aria-hidden="true"><use href="#i-notes"></use></svg>
           </button>
         </div>
+        <div class="capture-actions hidden" id="captureActions" role="group" aria-label="Seleção da captura">
+          <span id="captureHint" aria-live="polite">Arraste para selecionar o trecho dos PDFs.</span>
+          <button class="btn" id="confirmCaptureBtn" type="button" disabled>Registrar captura</button>
+          <button class="btn ghost" id="cancelCaptureBtn" type="button">Cancelar</button>
+        </div>
       </main>
     </div>
 
     <div class="rubber hidden" id="rubber" aria-hidden="true"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <dialog class="help-dialog report-dialog" id="reportDialog" aria-labelledby="reportTitle">
+      <div class="help-head">
+        <div>
+          <h2 id="reportTitle">Capturas para relatório</h2>
+          <p>Escolha como apresentar o trecho e baixe a imagem em PNG.</p>
+        </div>
+        <form method="dialog">
+          <button class="icon-btn" aria-label="Fechar capturas">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+          </button>
+        </form>
+      </div>
+      <div class="report-body">
+        <nav class="report-library" aria-labelledby="reportLibraryTitle">
+          <h3 id="reportLibraryTitle">Capturas salvas</h3>
+          <ul class="report-list" id="reportList"></ul>
+        </nav>
+        <div class="report-content">
+          <label class="report-field">Captura
+            <input id="reportEntry" type="text" readonly placeholder="Selecione uma captura na lista">
+          </label>
+          <p class="report-status" id="reportStatus" role="status"></p>
+          <div class="report-editor hidden" id="reportEditor">
+            <label class="report-field">Apresentação
+              <select id="reportLayout">
+                <option value="overlay">Sobreposição original</option>
+                <option value="offset">Sobreposição com deslocamento</option>
+                <option value="side">Lado a lado</option>
+              </select>
+            </label>
+            <div class="report-options hidden" id="reportOffsetOptions">
+              <label class="report-field">B horizontal (%) <input id="reportOffsetX" type="number" min="-100" max="100" step="1"></label>
+              <label class="report-field">B vertical (%) <input id="reportOffsetY" type="number" min="-100" max="100" step="1"></label>
+            </div>
+            <div class="report-options hidden" id="reportSideOptions">
+              <label><input id="reportArrow" type="checkbox"> Seta grossa de A para B</label>
+              <label><input id="reportBorder" type="checkbox"> Contorno grosso nas imagens</label>
+            </div>
+            <div class="report-preview">
+              <canvas id="reportPreview" width="1" height="1" role="img" aria-label="Prévia da imagem para relatório"></canvas>
+            </div>
+            <button class="btn" id="downloadCaptureBtn" type="button" disabled>Baixar PNG</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <template id="reportFileTemplate">
+      <li>
+        <button class="report-file" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-file"></use></svg>
+          <span class="report-file-info">
+            <strong class="report-file-name"></strong>
+            <small class="report-file-source"></small>
+            <small class="report-file-source"></small>
+          </span>
+        </button>
+        <button class="icon-btn report-delete" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
+        </button>
+      </li>
+    </template>
 
     <dialog class="help-dialog" id="helpDialog">
       <div class="help-head">
