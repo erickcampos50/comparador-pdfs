@@ -703,6 +703,35 @@ kbd {
   overflow: hidden;
 }
 
+.menus-hidden :is(.app-header, .tools-bar, .calib-bar, .pane-head, .overlay-controls, .overlay-geometry) {
+  display: none;
+}
+
+.floating-menu-actions {
+  position: absolute;
+  z-index: 25;
+  bottom: 16px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.floating-menu-actions .icon-btn {
+  width: 34px;
+  height: 34px;
+  border-color: var(--line);
+  background: rgba(13, 20, 29, 0.9);
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.floating-menu-actions .icon-btn:hover,
+.floating-menu-actions .icon-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .side-view {
   flex: 1 1 auto;
   display: flex;
@@ -2591,6 +2620,10 @@ kbd {
     display: none;
   }
 
+  #hideMenusBtn span {
+    display: none;
+  }
+
   .file-slots {
     gap: 4px;
   }
@@ -2621,5 +2654,11 @@ kbd {
 
   .overlay-empty-cards {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 400px) {
+  .floating-menu-actions {
+    left: 4px;
   }
 }

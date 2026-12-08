@@ -98,6 +98,9 @@ const INK_MODES = new Map([
 ]);
 const BLENDS = new Set(['normal', 'multiply', 'screen', 'difference', ...INK_MODES.keys()]);
 const COLORS = new Set(['#f5c542', '#ff6b6b', '#4ade80', '#60a5fa', '#c084fc']);
+const MAX_CANVAS_PIXELS = 42_000_000;
+const MAX_CANVAS_SIDE = 8_192;
+const MAX_SCROLL_EXTENT = 16_000_000;
 
 /* -------------------------------------------------------------------------- */
 /*                                    DOM                                     */
@@ -136,6 +139,10 @@ const els = {
   sidebar: $('sidebar'),
   sidebarToggle: $('sidebarToggle'),
   sidebarClose: $('sidebarClose'),
+  hideMenusBtn: $('hideMenusBtn'),
+  floatingMenuActions: $('floatingMenuActions'),
+  showMenusBtn: $('showMenusBtn'),
+  focusAnnotationsBtn: $('focusAnnotationsBtn'),
   annoCount: $('annoCount'),
   annoList: $('annoList'),
   annoEmpty: $('annoEmpty'),
@@ -221,6 +228,8 @@ const state = {
   fitWidth: true,
   sync: uiSettings.sync !== false,
   sidebarOpen: uiSettings.sidebarOpen !== false,
+  menusHidden: false,
+  focusAnnotationsOpen: false,
   page: 0,
   pageDelta: 0,
   anchor: null,
@@ -278,6 +287,7 @@ function createDocState(id) {
       pageIndex: -1,
       rotation: null,
       renderedScale: 0,
+      renderScale: 0,
       renderToken: 0,
       task: null,
     },
@@ -372,8 +382,15 @@ function annotationStorageRect(rect, rotation = 0) {
   return transformRect(rect, (x, y) => displayedToUnrotatedPoint(x, y, rotation));
 }
 
-function overlayRenderScale(docId) {
-  return state.zoom * (docs[docId]?.scale || 1);
+function pageRenderScale(docId, pageIndex) {
+  const { width, height } = displayPageSize(docId, pageIndex);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  // Keep bitmap limits independent of the page's displayed size.
+  return Math.min(
+    state.zoom * (docs[docId].scale || 1) * dpr,
+    Math.sqrt(MAX_CANVAS_PIXELS / (width * height)),
+    MAX_CANVAS_SIDE / Math.max(width, height),
+  );
 }
 
 function bothLoaded() {
@@ -777,9 +794,7 @@ function updateAllUI() {
   updateGeometryUI();
   updateCalibPages();
   updateOverlayEmpty();
-  els.workspace.classList.toggle('sidebar-closed', !state.sidebarOpen);
-  els.sidebarToggle.classList.toggle('is-active', state.sidebarOpen);
-  els.sidebarToggle.setAttribute('aria-pressed', String(state.sidebarOpen));
+  updateSidebarUI();
   applyOverlaySettings();
 }
 
@@ -985,12 +1000,12 @@ function cancelSideRenders(docId) {
 async function ensurePageRendered(docId, pageEl) {
   const doc = docs[docId];
   if (!doc.pdf) return;
-  const targetScale = state.zoom * (doc.scale || 1);
+  const targetScale = pageRenderScale(docId, pageEl.index);
   const targetRotation = rotationFor(docId);
   const rotationChanged = pageEl.rotation !== targetRotation;
 
   if (pageEl.renderTask) {
-    if (!rotationChanged && Math.abs(pageEl.renderScale - targetScale) < 0.0005) return;
+    if (!rotationChanged && pageEl.renderScale === targetScale) return;
     pageEl.renderTask.cancel();
     pageEl.renderTask = null;
   }
@@ -1001,15 +1016,10 @@ async function ensurePageRendered(docId, pageEl) {
     const page = await doc.pdf.getPage(pageEl.index + 1);
     if (token !== pageEl.renderToken) return;
 
-    const baseDpr = Math.min(window.devicePixelRatio || 1, 2);
-    let dpr = baseDpr;
     const pageRotation = normalizeRotation(page.rotate + targetRotation);
-    let viewport = page.getViewport({ scale: targetScale * dpr, rotation: pageRotation });
-    while (viewport.width * viewport.height > 42_000_000 && dpr > 0.75) {
-      dpr *= 0.75;
-      viewport = page.getViewport({ scale: targetScale * dpr, rotation: pageRotation });
-    }
+    const viewport = page.getViewport({ scale: targetScale, rotation: pageRotation });
 
+    pageEl.renderedScale = 0;
     pageEl.canvas.width = Math.max(1, Math.floor(viewport.width));
     pageEl.canvas.height = Math.max(1, Math.floor(viewport.height));
     pageEl.rotation = targetRotation;
@@ -1054,6 +1064,7 @@ function resetOverlayDoc(docId) {
   ov.pageIndex = -1;
   ov.rotation = null;
   ov.renderedScale = 0;
+  ov.renderScale = 0;
   ov.canvas.width = 0;
   ov.canvas.height = 0;
   ov.layerEl.classList.add('hidden');
@@ -1220,7 +1231,27 @@ function computeFitScale(mode = state.mode) {
   } else {
     available = els.overlayViewport.clientWidth - 120;
   }
-  return clamp(available / maxWidth, 0.1, 4);
+  return available / maxWidth;
+}
+
+function maxLayoutZoom() {
+  let longestPageSide = 1;
+  let tallestStack = 1;
+  for (const doc of [docs.A, docs.B]) {
+    let stackHeight = 0;
+    for (const page of doc.pages) {
+      const longSide = Math.max(page.width, page.height) * doc.scale;
+      longestPageSide = Math.max(longestPageSide, longSide);
+      stackHeight += longSide;
+    }
+    tallestStack = Math.max(tallestStack, stackHeight);
+  }
+  const overlayExtent = longestPageSide + Math.max(
+    Math.abs(state.overlay.offsetX),
+    Math.abs(state.overlay.offsetY),
+  );
+  // Leave room for page gaps and padding within the browser's scroll range.
+  return Math.max(0.1, MAX_SCROLL_EXTENT / Math.max(tallestStack, overlayExtent));
 }
 
 function recalcFit() {
@@ -1230,7 +1261,7 @@ function recalcFit() {
 }
 
 function setZoom(nextZoom, { fit = false, preserve = true } = {}) {
-  const target = clamp(nextZoom, 0.1, 4);
+  const target = clamp(nextZoom, 0.1, maxLayoutZoom());
   const previous = state.zoom;
   state.fitWidth = fit;
   updateZoomUI();
@@ -1470,20 +1501,18 @@ async function renderOverlayPage(docId) {
   const index = overlayPageIndex(docId);
 
   if (!doc.pdf || index < 0) {
-    ov.pageIndex = -1;
-    ov.renderedScale = 0;
+    if (ov.pageIndex !== -1) resetOverlayDoc(docId);
     return;
   }
 
-  const targetScale = overlayRenderScale(docId);
+  const targetScale = pageRenderScale(docId, index);
   const targetRotation = rotationFor(docId);
   if (
     ov.pageIndex === index &&
     ov.rotation === targetRotation &&
-    Math.abs(ov.renderedScale - targetScale) < 0.0005 &&
-    ov.canvas.width > 1
+    ov.renderScale === targetScale
   ) {
-    refreshPins();
+    if (ov.renderedScale === targetScale) refreshPins();
     return;
   }
 
@@ -1493,25 +1522,20 @@ async function renderOverlayPage(docId) {
     ov.task.cancel();
     ov.task = null;
   }
+  ov.pageIndex = index;
+  ov.rotation = targetRotation;
+  ov.renderScale = targetScale;
+  ov.renderedScale = 0;
 
   try {
     const page = await doc.pdf.getPage(index + 1);
     if (token !== ov.renderToken) return;
 
-    const baseDpr = Math.min(window.devicePixelRatio || 1, 2);
-    let dpr = baseDpr;
     const pageRotation = normalizeRotation(page.rotate + targetRotation);
-    let viewport = page.getViewport({ scale: targetScale * dpr, rotation: pageRotation });
-    while (viewport.width * viewport.height > 42_000_000 && dpr > 0.75) {
-      dpr *= 0.75;
-      viewport = page.getViewport({ scale: targetScale * dpr, rotation: pageRotation });
-    }
+    const viewport = page.getViewport({ scale: targetScale, rotation: pageRotation });
 
     ov.canvas.width = Math.max(1, Math.floor(viewport.width));
     ov.canvas.height = Math.max(1, Math.floor(viewport.height));
-    ov.pageIndex = index;
-    ov.rotation = targetRotation;
-    ov.renderedScale = targetScale;
     const task = page.render({ canvas: ov.canvas, viewport });
     ov.task = task;
     await task.promise;
@@ -1521,6 +1545,7 @@ async function renderOverlayPage(docId) {
       refreshPins();
     }
   } catch (error) {
+    if (token === ov.renderToken) ov.renderScale = 0;
     if (error?.name !== 'RenderingCancelledException') {
       console.warn(`Falha ao renderizar overlay ${docId}`, error);
     }
@@ -1547,7 +1572,7 @@ function getRenderedCanvas(docId, pageIndex) {
     const ov = doc.overlay;
     return ov.pageIndex === pageIndex &&
       ov.rotation === rotationFor(docId) &&
-      ov.renderedScale === overlayRenderScale(docId) &&
+      ov.renderedScale === pageRenderScale(docId, pageIndex) &&
       ov.canvas.width > 1
       ? ov.canvas
       : null;
@@ -1555,7 +1580,7 @@ function getRenderedCanvas(docId, pageIndex) {
   const pageEl = doc.pageEls[pageIndex];
   return pageEl &&
     pageEl.rotation === rotationFor(docId) &&
-    Math.abs(pageEl.renderedScale - state.zoom * (doc.scale || 1)) < 0.0005 &&
+    pageEl.renderedScale === pageRenderScale(docId, pageIndex) &&
     pageEl.canvas.width > 1
     ? pageEl.canvas
     : null;
@@ -1571,9 +1596,11 @@ function drawPinPlate(box, ann) {
   const height = box.offsetHeight;
   if (width < 2 || height < 2) return;
 
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  plate.width = Math.max(1, Math.round(width * dpr));
-  plate.height = Math.max(1, Math.round(height * dpr));
+  const scaleX = source.width / source.clientWidth;
+  const scaleY = source.height / source.clientHeight;
+  // A pinned crop cannot gain detail from a larger bitmap than its source.
+  plate.width = Math.min(source.width, Math.max(1, Math.round(width * scaleX)));
+  plate.height = Math.min(source.height, Math.max(1, Math.round(height * scaleY)));
   const ctx = plate.getContext('2d');
   if (!ctx) return;
 
@@ -1582,9 +1609,6 @@ function drawPinPlate(box, ann) {
   const sy = rect.y * source.clientHeight;
   const sw = rect.w * source.clientWidth;
   const sh = rect.h * source.clientHeight;
-  const scaleX = source.width / source.clientWidth;
-  const scaleY = source.height / source.clientHeight;
-
   ctx.clearRect(0, 0, plate.width, plate.height);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -1805,11 +1829,50 @@ function updateAnnoList() {
   }
 }
 
-function setupSidebarOpen(open) {
-  state.sidebarOpen = open;
+function updateSidebarUI() {
+  const open = state.menusHidden ? state.focusAnnotationsOpen : state.sidebarOpen;
   els.workspace.classList.toggle('sidebar-closed', !open);
-  els.sidebarToggle.classList.toggle('is-active', open);
-  els.sidebarToggle.setAttribute('aria-pressed', String(open));
+  els.sidebarToggle.classList.toggle('is-active', state.sidebarOpen);
+  els.sidebarToggle.setAttribute('aria-pressed', String(state.sidebarOpen));
+  els.focusAnnotationsBtn.setAttribute('aria-pressed', String(state.focusAnnotationsOpen));
+  els.focusAnnotationsBtn.title = state.focusAnnotationsOpen ? 'Ocultar anotações' : 'Exibir só anotações';
+}
+
+function refreshMenuLayout(overlayCenter) {
+  if (state.fitWidth) recalcFit();
+  if (overlayCenter) {
+    layoutOverlay();
+    restoreOverlayCenter(overlayCenter);
+  }
+}
+
+function setMenusHidden(hidden) {
+  if (state.menusHidden === hidden) return;
+  const overlayCenter = state.mode === 'overlay' ? getOverlayCenter() : null;
+  state.menusHidden = hidden;
+  state.focusAnnotationsOpen = false;
+  if (!hidden) {
+    state.sidebarOpen = true;
+    saveUI();
+  }
+  els.app.classList.toggle('menus-hidden', hidden);
+  els.floatingMenuActions.classList.toggle('hidden', !hidden);
+  updateSidebarUI();
+  refreshMenuLayout(overlayCenter);
+  (hidden ? els.showMenusBtn : els.hideMenusBtn).focus({ preventScroll: true });
+}
+
+function setupSidebarOpen(open) {
+  if (state.menusHidden) {
+    if (state.focusAnnotationsOpen === open) return;
+    const overlayCenter = state.mode === 'overlay' ? getOverlayCenter() : null;
+    state.focusAnnotationsOpen = open;
+    updateSidebarUI();
+    refreshMenuLayout(overlayCenter);
+    return;
+  }
+  state.sidebarOpen = open;
+  updateSidebarUI();
   saveUI();
 }
 
@@ -2049,6 +2112,7 @@ function startCalibration() {
     cancelCalibration();
     return;
   }
+  setMenusHidden(false);
   setTool('select');
   state.overlay.moveB = false;
   state.draggingB = null;
@@ -2760,7 +2824,13 @@ function setupEvents() {
   els.alignBtn.addEventListener('click', alignToAnchor);
 
   els.sidebarToggle.addEventListener('click', () => setupSidebarOpen(!state.sidebarOpen));
-  els.sidebarClose.addEventListener('click', () => setupSidebarOpen(false));
+  els.sidebarClose.addEventListener('click', () => {
+    setupSidebarOpen(false);
+    (state.menusHidden ? els.focusAnnotationsBtn : els.sidebarToggle).focus({ preventScroll: true });
+  });
+  els.hideMenusBtn.addEventListener('click', () => setMenusHidden(true));
+  els.showMenusBtn.addEventListener('click', () => setMenusHidden(false));
+  els.focusAnnotationsBtn.addEventListener('click', () => setupSidebarOpen(!state.focusAnnotationsOpen));
   els.exportBtn.addEventListener('click', exportAnnotations);
   els.importBtn.addEventListener('click', () => els.importInput.click());
   els.importInput.addEventListener('change', () => {

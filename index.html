@@ -85,6 +85,9 @@
       <symbol id="i-eye-off" viewBox="0 0 24 24">
         <path d="M3 3l18 18M9.9 5.9A9.6 9.6 0 0 1 12 5.8c6 0 9.5 6.2 9.5 6.2a16 16 0 0 1-3 3.6M6.2 6.2A16 16 0 0 0 2.5 12S6 18.2 12 18.2a9.7 9.7 0 0 0 3.8-.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
       </symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24">
+        <path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      </symbol>
       <symbol id="i-move" viewBox="0 0 24 24">
         <path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
       </symbol>
@@ -189,7 +192,7 @@
           </button>
         </div>
 
-        <button class="btn sidebar-toggle" id="sidebarToggle" aria-pressed="true" title="Mostrar/ocultar anotações">
+        <button class="btn sidebar-toggle" id="sidebarToggle" aria-controls="sidebar" aria-pressed="true" title="Mostrar/ocultar anotações">
           <svg class="icon"><use href="#i-notes"></use></svg>
           <span>Anotações</span>
           <span class="count" id="annoCount">0</span>
@@ -197,6 +200,12 @@
       </header>
 
       <div class="tools-bar">
+        <button class="btn ghost" id="hideMenusBtn" type="button" aria-label="Ocultar menus" title="Ocultar menus">
+          <svg class="icon" aria-hidden="true"><use href="#i-eye-off"></use></svg>
+          <span>Ocultar menus</span>
+        </button>
+        <div class="tool-sep"></div>
+
         <div class="tool-group zoom-group" role="group" aria-label="Zoom">
           <button class="icon-btn" id="zoomOut" aria-label="Diminuir zoom" title="Diminuir zoom (−)">
             <svg class="icon"><use href="#i-minus"></use></svg>
@@ -530,6 +539,15 @@
             <input type="file" id="importInput" accept=".json,application/json" hidden />
           </div>
         </aside>
+
+        <div class="floating-menu-actions hidden" id="floatingMenuActions" role="group" aria-label="Menus ocultos">
+          <button class="icon-btn" id="showMenusBtn" type="button" aria-label="Exibir todos os menus" title="Exibir todos os menus">
+            <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+          </button>
+          <button class="icon-btn" id="focusAnnotationsBtn" type="button" aria-label="Exibir só anotações" aria-controls="sidebar" aria-pressed="false" title="Exibir só anotações">
+            <svg class="icon" aria-hidden="true"><use href="#i-notes"></use></svg>
+          </button>
+        </div>
       </main>
     </div>
 
